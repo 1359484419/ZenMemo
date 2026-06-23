@@ -1,0 +1,21 @@
+{
+  "name": "zenmemo",
+  "private": true,
+  "version": "0.1.0",
+  "description": "极简个人知识库 — 写作像记事本一样简单，同步只需一个按钮",
+  "scripts": {
+    "dev:desktop": "turbo run dev --filter=@zenmemo/desktop",
+    "build:desktop": "turbo run build --filter=@zenmemo/desktop",
+    "lint": "turbo run lint",
+    "typecheck": "turbo run typecheck",
+    "test": "turbo run test"
+  },
+  "devDependencies": {
+    "turbo": "^2.5.0",
+    "typescript": "^5.8.3"
+  },
+  "packageManager": "pnpm@11.1.2",
+  "engines": {
+    "node": ">=20"
+  }
+}

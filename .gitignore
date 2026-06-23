@@ -1,0 +1,15 @@
+node_modules/
+dist/
+out/
+release/
+*.dmg
+*.blockmap
+.turbo/
+.DS_Store
+*.log
+.env
+.env.*
+.idea/
+*.iconset/
+design/
+docs/
