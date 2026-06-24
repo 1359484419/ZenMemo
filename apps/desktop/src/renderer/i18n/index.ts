@@ -15,6 +15,27 @@ type TranslationKeys = {
   'sidebar.folderName': string
   'sidebar.deleteConfirm': string
   'sidebar.addNoteHere': string
+  // Directory display names
+  'dir.inbox': string
+  'dir.notes': string
+  'dir.notes/tech': string
+  'dir.notes/reading': string
+  'dir.notes/ideas': string
+  'dir.notes/journal': string
+  'dir.projects': string
+  'dir.agent-memory': string
+  'dir.agent-memory/user': string
+  'dir.agent-memory/feedback': string
+  'dir.agent-memory/insights': string
+  'dir.agent-memory/reference': string
+  'dir.attachments': string
+  'dir.templates': string
+  // Vault
+  'vault.title': string
+  'vault.currentPath': string
+  'vault.changePath': string
+  'vault.openInFinder': string
+  'vault.pathChanged': string
   // Editor
   'editor.placeholder': string
   'editor.noteTitle': string
@@ -22,6 +43,7 @@ type TranslationKeys = {
   'editor.saving': string
   'editor.saved': string
   'editor.unsaved': string
+  'editor.attachment': string
   // Welcome
   'welcome.title': string
   'welcome.subtitle': string
@@ -36,6 +58,20 @@ type TranslationKeys = {
   'sync.syncing': string
   'sync.failed': string
   'sync.unconfigured': string
+  'sync.init': string
+  'sync.initializing': string
+  'sync.initSuccess': string
+  'sync.push': string
+  'sync.pushing': string
+  'sync.pushSuccess': string
+  'sync.pushFailed': string
+  'sync.pull': string
+  'sync.pulling': string
+  'sync.pullSuccess': string
+  'sync.pullFailed': string
+  'sync.initDesc': string
+  'sync.pushDesc': string
+  'sync.pullDesc': string
   // Search
   'search.placeholder': string
   'search.noResults': string
@@ -81,12 +117,32 @@ const zh: TranslationKeys = {
   'sidebar.folderName': '文件夹名称',
   'sidebar.deleteConfirm': '确定删除「{name}」吗？',
   'sidebar.addNoteHere': '在此文件夹新建笔记',
+  'dir.inbox': '收集箱',
+  'dir.notes': '笔记',
+  'dir.notes/tech': '技术',
+  'dir.notes/reading': '阅读',
+  'dir.notes/ideas': '灵感',
+  'dir.notes/journal': '日记',
+  'dir.projects': '项目',
+  'dir.agent-memory': 'AI 记忆',
+  'dir.agent-memory/user': '用户画像',
+  'dir.agent-memory/feedback': '反馈',
+  'dir.agent-memory/insights': '知识沉淀',
+  'dir.agent-memory/reference': '参考引用',
+  'dir.attachments': '附件',
+  'dir.templates': '模板',
+  'vault.title': '知识库',
+  'vault.currentPath': '存放位置',
+  'vault.changePath': '更改位置',
+  'vault.openInFinder': '在 Finder 中打开',
+  'vault.pathChanged': '位置已更改，重启后生效',
   'editor.placeholder': '开始写作...',
   'editor.noteTitle': '笔记标题',
   'editor.chars': '{count} 字',
   'editor.saving': '保存中...',
   'editor.saved': '已保存',
   'editor.unsaved': '未保存',
+  'editor.attachment': '插入附件',
   'welcome.title': '欢迎使用 ZenMemo',
   'welcome.subtitle': '选择左侧笔记开始编辑，或创建一篇新笔记',
   'welcome.newNote': '新建笔记',
@@ -98,6 +154,20 @@ const zh: TranslationKeys = {
   'sync.syncing': '同步中...',
   'sync.failed': '同步失败',
   'sync.unconfigured': '未配置同步',
+  'sync.init': '初始化',
+  'sync.initializing': '初始化中...',
+  'sync.initSuccess': '初始化完成',
+  'sync.push': '推送到云端',
+  'sync.pushing': '推送中...',
+  'sync.pushSuccess': '推送成功',
+  'sync.pushFailed': '推送失败',
+  'sync.pull': '同步远程',
+  'sync.pulling': '同步中...',
+  'sync.pullSuccess': '同步成功',
+  'sync.pullFailed': '同步失败',
+  'sync.initDesc': '初始化 Git 仓库并关联远程地址',
+  'sync.pushDesc': '将本地更改推送到远程仓库',
+  'sync.pullDesc': '拉取远程更改并合并到本地',
   'search.placeholder': '搜索笔记...',
   'search.noResults': '未找到匹配结果',
   'settings.title': '设置',
@@ -141,12 +211,32 @@ const en: TranslationKeys = {
   'sidebar.folderName': 'Folder name',
   'sidebar.deleteConfirm': 'Delete "{name}"?',
   'sidebar.addNoteHere': 'New note in this folder',
+  'dir.inbox': 'Inbox',
+  'dir.notes': 'Notes',
+  'dir.notes/tech': 'Tech',
+  'dir.notes/reading': 'Reading',
+  'dir.notes/ideas': 'Ideas',
+  'dir.notes/journal': 'Journal',
+  'dir.projects': 'Projects',
+  'dir.agent-memory': 'AI Memory',
+  'dir.agent-memory/user': 'User',
+  'dir.agent-memory/feedback': 'Feedback',
+  'dir.agent-memory/insights': 'Insights',
+  'dir.agent-memory/reference': 'Reference',
+  'dir.attachments': 'Attachments',
+  'dir.templates': 'Templates',
+  'vault.title': 'Knowledge Base',
+  'vault.currentPath': 'Location',
+  'vault.changePath': 'Change Location',
+  'vault.openInFinder': 'Open in Finder',
+  'vault.pathChanged': 'Location changed, restart to take effect',
   'editor.placeholder': 'Start writing...',
   'editor.noteTitle': 'Note title',
   'editor.chars': '{count} chars',
   'editor.saving': 'Saving...',
   'editor.saved': 'Saved',
   'editor.unsaved': 'Unsaved',
+  'editor.attachment': 'Insert attachment',
   'welcome.title': 'Welcome to ZenMemo',
   'welcome.subtitle': 'Select a note from the sidebar or create a new one',
   'welcome.newNote': 'New Note',
@@ -158,6 +248,20 @@ const en: TranslationKeys = {
   'sync.syncing': 'Syncing...',
   'sync.failed': 'Sync failed',
   'sync.unconfigured': 'Sync not configured',
+  'sync.init': 'Initialize',
+  'sync.initializing': 'Initializing...',
+  'sync.initSuccess': 'Initialized',
+  'sync.push': 'Push to Remote',
+  'sync.pushing': 'Pushing...',
+  'sync.pushSuccess': 'Pushed',
+  'sync.pushFailed': 'Push failed',
+  'sync.pull': 'Sync Remote',
+  'sync.pulling': 'Syncing...',
+  'sync.pullSuccess': 'Synced',
+  'sync.pullFailed': 'Sync failed',
+  'sync.initDesc': 'Initialize Git repo and link remote',
+  'sync.pushDesc': 'Push local changes to remote',
+  'sync.pullDesc': 'Pull remote changes and merge locally',
   'search.placeholder': 'Search notes...',
   'search.noResults': 'No results found',
   'settings.title': 'Settings',
@@ -213,6 +317,14 @@ export function t(key: keyof TranslationKeys, params?: Record<string, string | n
     })
   }
   return text
+}
+
+export function dirName(path: string): string {
+  const key = `dir.${path}` as keyof TranslationKeys
+  if (translations[currentLocale][key]) {
+    return translations[currentLocale][key]
+  }
+  return path.split('/').pop() || path
 }
 
 export function useLocale() {

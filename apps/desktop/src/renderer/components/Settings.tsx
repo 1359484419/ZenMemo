@@ -11,12 +11,74 @@ export default function Settings() {
       <h1 className="mb-8 text-2xl font-bold text-text dark:text-text-dark">{t('settings.title')}</h1>
 
       <div className="space-y-8">
+        <VaultSection />
         <GitSyncSection />
         <EditorPrefsSection theme={theme} setTheme={setTheme} />
         <ImportSection />
         <AboutSection />
       </div>
     </div>
+  )
+}
+
+function VaultSection() {
+  const { t } = useLocale()
+  const loadFileTree = useAppStore(s => s.loadFileTree)
+  const [vaultPath, setVaultPath] = useState('')
+  const [changed, setChanged] = useState(false)
+
+  useEffect(() => {
+    window.api.vault.getPath().then(setVaultPath)
+  }, [])
+
+  const handleChangePath = async () => {
+    const newPath = await window.api.vault.selectPath()
+    if (newPath && newPath !== vaultPath) {
+      await window.api.vault.setPath(newPath)
+      setVaultPath(newPath)
+      setChanged(true)
+      await loadFileTree()
+    }
+  }
+
+  return (
+    <section>
+      <h2 className="mb-4 flex items-center gap-2 text-lg font-semibold text-text dark:text-text-dark">
+        <svg width="18" height="18" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5">
+          <path d="M1 3.5A1.5 1.5 0 0 1 2.5 2h4l1.5 1.5h5.5A1.5 1.5 0 0 1 15 5v7.5a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 1 12.5V3.5z" />
+        </svg>
+        {t('vault.title')}
+      </h2>
+      <div className="space-y-3 rounded-lg border border-border/50 bg-sidebar/50 p-4 dark:border-border-dark/50 dark:bg-sidebar-dark/50">
+        <div>
+          <label className="mb-1 block text-sm font-medium text-text/60 dark:text-text-dark/60">
+            {t('vault.currentPath')}
+          </label>
+          <div className="rounded-md border border-border bg-bg px-3 py-1.5 text-sm text-text/80 dark:border-border-dark dark:bg-bg-dark dark:text-text-dark/80">
+            {vaultPath}
+          </div>
+        </div>
+        <div className="flex items-center gap-3">
+          <button
+            onClick={handleChangePath}
+            className="rounded-md border border-border bg-bg px-3 py-1.5 text-sm font-medium text-text transition-colors hover:bg-black/5 dark:border-border-dark dark:bg-bg-dark dark:text-text-dark dark:hover:bg-white/5"
+          >
+            {t('vault.changePath')}
+          </button>
+          <button
+            onClick={() => window.api.vault.openInFinder()}
+            className="rounded-md border border-border bg-bg px-3 py-1.5 text-sm font-medium text-text transition-colors hover:bg-black/5 dark:border-border-dark dark:bg-bg-dark dark:text-text-dark dark:hover:bg-white/5"
+          >
+            {t('vault.openInFinder')}
+          </button>
+        </div>
+        {changed && (
+          <p className="text-sm text-green-600 dark:text-green-400">
+            {t('vault.pathChanged')}
+          </p>
+        )}
+      </div>
+    </section>
   )
 }
 
@@ -29,7 +91,9 @@ function GitSyncSection() {
   const [testing, setTesting] = useState(false)
   const [testResult, setTestResult] = useState<{ success: boolean; error?: string } | null>(null)
   const [saving, setSaving] = useState(false)
+  const [opStatus, setOpStatus] = useState<{ type: 'init' | 'push' | 'pull' | null; loading: boolean; msg: string; ok: boolean }>({ type: null, loading: false, msg: '', ok: false })
   const checkSyncStatus = useAppStore(s => s.checkSyncStatus)
+  const loadFileTree = useAppStore(s => s.loadFileTree)
 
   useEffect(() => {
     window.api.config.get().then(config => {
@@ -64,6 +128,30 @@ function GitSyncSection() {
     setSaving(false)
   }
 
+  const runOp = async (type: 'init' | 'push' | 'pull') => {
+    setOpStatus({ type, loading: true, msg: '', ok: false })
+    try {
+      if (type === 'init') {
+        await handleSave()
+        await window.api.git.init()
+        setOpStatus({ type, loading: false, msg: t('sync.initSuccess'), ok: true })
+      } else if (type === 'push') {
+        await window.api.git.push()
+        setOpStatus({ type, loading: false, msg: t('sync.pushSuccess'), ok: true })
+      } else {
+        await window.api.git.pull()
+        await loadFileTree()
+        setOpStatus({ type, loading: false, msg: t('sync.pullSuccess'), ok: true })
+      }
+      await checkSyncStatus()
+    } catch (e: unknown) {
+      const failMsg = type === 'push' ? t('sync.pushFailed') : type === 'pull' ? t('sync.pullFailed') : t('sync.pushFailed')
+      setOpStatus({ type, loading: false, msg: failMsg + ': ' + (e as Error).message, ok: false })
+    }
+  }
+
+  const configReady = !!(repoUrl && token)
+
   return (
     <section>
       <h2 className="mb-4 flex items-center gap-2 text-lg font-semibold text-text dark:text-text-dark">
@@ -73,16 +161,18 @@ function GitSyncSection() {
         </svg>
         {t('settings.gitSync')}
       </h2>
-      <div className="space-y-3 rounded-lg border border-border/50 bg-sidebar/50 p-4 dark:border-border-dark/50 dark:bg-sidebar-dark/50">
+      <div className="space-y-4 rounded-lg border border-border/50 bg-sidebar/50 p-4 dark:border-border-dark/50 dark:bg-sidebar-dark/50">
+        {/* Config fields */}
         <Field label={t('settings.repoUrl')} value={repoUrl} onChange={setRepoUrl} placeholder="https://github.com/user/repo.git" />
         <Field label={t('settings.token')} value={token} onChange={setToken} placeholder="ghp_xxxx" type="password" />
         <Field label={t('settings.authorName')} value={authorName} onChange={setAuthorName} placeholder="Your Name" />
         <Field label={t('settings.authorEmail')} value={authorEmail} onChange={setAuthorEmail} placeholder="you@example.com" />
 
-        <div className="flex items-center gap-3 pt-2">
+        {/* Config actions */}
+        <div className="flex items-center gap-3 pt-1">
           <button
             onClick={handleTestConnection}
-            disabled={testing || !repoUrl || !token}
+            disabled={testing || !configReady}
             className="rounded-md border border-border bg-bg px-3 py-1.5 text-sm font-medium text-text transition-colors hover:bg-black/5 disabled:opacity-50 dark:border-border-dark dark:bg-bg-dark dark:text-text-dark dark:hover:bg-white/5"
           >
             {testing ? t('settings.testing') : t('settings.testConnection')}
@@ -100,8 +190,68 @@ function GitSyncSection() {
             </span>
           )}
         </div>
+
+        {/* Divider */}
+        <div className="border-t border-border/30 dark:border-border-dark/30" />
+
+        {/* Three operation buttons */}
+        <div className="grid grid-cols-3 gap-3">
+          <OpButton
+            label={opStatus.type === 'init' && opStatus.loading ? t('sync.initializing') : t('sync.init')}
+            desc={t('sync.initDesc')}
+            disabled={!configReady || opStatus.loading}
+            color="blue"
+            icon={<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5"><path d="M8 2v12M2 8h12" /><circle cx="8" cy="8" r="6" /></svg>}
+            onClick={() => runOp('init')}
+          />
+          <OpButton
+            label={opStatus.type === 'push' && opStatus.loading ? t('sync.pushing') : t('sync.push')}
+            desc={t('sync.pushDesc')}
+            disabled={!configReady || opStatus.loading}
+            color="green"
+            icon={<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5"><path d="M8 12V4M5 7l3-3 3 3" /><path d="M3 13h10" /></svg>}
+            onClick={() => runOp('push')}
+          />
+          <OpButton
+            label={opStatus.type === 'pull' && opStatus.loading ? t('sync.pulling') : t('sync.pull')}
+            desc={t('sync.pullDesc')}
+            disabled={!configReady || opStatus.loading}
+            color="purple"
+            icon={<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5"><path d="M8 4v8M5 9l3 3 3-3" /><path d="M3 3h10" /></svg>}
+            onClick={() => runOp('pull')}
+          />
+        </div>
+
+        {/* Status message */}
+        {opStatus.msg && (
+          <p className={`text-sm ${opStatus.ok ? 'text-green-500' : 'text-red-500'}`}>
+            {opStatus.msg}
+          </p>
+        )}
       </div>
     </section>
+  )
+}
+
+function OpButton({ label, desc, disabled, color, icon, onClick }: {
+  label: string; desc: string; disabled: boolean; color: 'blue' | 'green' | 'purple'
+  icon: React.ReactNode; onClick: () => void
+}) {
+  const colorMap = {
+    blue: 'bg-blue-600 hover:bg-blue-700',
+    green: 'bg-green-600 hover:bg-green-700',
+    purple: 'bg-purple-600 hover:bg-purple-700',
+  }
+  return (
+    <button
+      onClick={onClick}
+      disabled={disabled}
+      className={`flex flex-col items-center gap-1.5 rounded-lg px-3 py-3 text-white transition-colors disabled:opacity-40 ${colorMap[color]}`}
+    >
+      {icon}
+      <span className="text-sm font-medium">{label}</span>
+      <span className="text-[10px] leading-tight opacity-70">{desc}</span>
+    </button>
   )
 }
 

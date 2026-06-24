@@ -1,6 +1,6 @@
 import React, { useState } from 'react'
 import { useAppStore } from '../stores/app-store'
-import { useLocale } from '../i18n'
+import { useLocale, dirName } from '../i18n'
 
 interface FileNode {
   name: string
@@ -140,7 +140,7 @@ function TreeNode({
   const { t } = useLocale()
 
   const displayName = isDir
-    ? node.name
+    ? dirName(node.path)
     : node.name.replace(/\.md$/, '')
 
   return (

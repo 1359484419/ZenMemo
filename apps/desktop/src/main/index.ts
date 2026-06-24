@@ -142,6 +142,11 @@ ipcMain.handle('vault:selectPath', async () => {
   return result.filePaths[0]
 })
 
+ipcMain.handle('vault:openInFinder', async () => {
+  shell.openPath(getVaultPath())
+  return true
+})
+
 ipcMain.handle('vault:init', async () => {
   const vaultPath = getVaultPath()
   ensureVault(vaultPath)
@@ -198,6 +203,65 @@ ipcMain.handle('file:createDir', (_event, relativePath: string) => {
   return true
 })
 
+// Image / binary file save
+ipcMain.handle('file:saveImage', (_event, base64Data: string, fileName: string) => {
+  const vaultPath = getVaultPath()
+  const attachDir = join(vaultPath, 'attachments')
+  if (!existsSync(attachDir)) mkdirSync(attachDir, { recursive: true })
+
+  const ext = fileName.split('.').pop() || 'png'
+  const name = `img-${Date.now()}.${ext}`
+  const fullPath = join(attachDir, name)
+
+  const buffer = Buffer.from(base64Data, 'base64')
+  writeFileSync(fullPath, buffer)
+
+  return `attachments/${name}`
+})
+
+ipcMain.handle('file:readImageAsDataUrl', (_event, relativePath: string) => {
+  const fullPath = join(getVaultPath(), relativePath)
+  if (!existsSync(fullPath)) return null
+  const buffer = readFileSync(fullPath)
+  const ext = relativePath.split('.').pop()?.toLowerCase() || 'png'
+  const mime = ext === 'jpg' || ext === 'jpeg' ? 'image/jpeg'
+    : ext === 'gif' ? 'image/gif'
+    : ext === 'webp' ? 'image/webp'
+    : ext === 'svg' ? 'image/svg+xml'
+    : 'image/png'
+  return `data:${mime};base64,${buffer.toString('base64')}`
+})
+
+// Attachment upload (any file type)
+ipcMain.handle('file:uploadAttachment', async () => {
+  const result = await dialog.showOpenDialog(mainWindow!, {
+    properties: ['openFile', 'multiSelections'],
+    title: 'Select attachments',
+  })
+  if (result.canceled || result.filePaths.length === 0) return []
+
+  const vaultPath = getVaultPath()
+  const attachDir = join(vaultPath, 'attachments')
+  if (!existsSync(attachDir)) mkdirSync(attachDir, { recursive: true })
+
+  const saved: Array<{ name: string; path: string; isImage: boolean }> = []
+  for (const filePath of result.filePaths) {
+    const originalName = filePath.split('/').pop() || 'file'
+    const ext = originalName.includes('.') ? originalName.split('.').pop()! : ''
+    const name = `${Date.now()}-${originalName}`
+    const destPath = join(attachDir, name)
+    const buffer = readFileSync(filePath)
+    writeFileSync(destPath, buffer)
+    const imageExts = ['png', 'jpg', 'jpeg', 'gif', 'webp', 'svg', 'bmp']
+    saved.push({
+      name: originalName,
+      path: `attachments/${name}`,
+      isImage: imageExts.includes(ext.toLowerCase()),
+    })
+  }
+  return saved
+})
+
 // Note operations (with frontmatter)
 ipcMain.handle('note:parse', (_event, content: string) => {
   const { data, content: body } = matter(content)
@@ -237,6 +301,83 @@ ipcMain.handle('git:clone', async (_event, url: string, targetDir: string, token
   const onAuth = token ? () => ({ username: 'x-access-token', password: token }) : undefined
   await git.clone({ fs, http, dir: targetDir, url, singleBranch: true, depth: 1, onAuth })
   return true
+})
+
+ipcMain.handle('git:push', async () => {
+  const dir = getVaultPath()
+  const config = getConfig()
+  const remoteUrl = config.gitRemoteUrl as string
+  const token = config.gitToken as string
+  const authorName = (config.gitAuthorName as string) || 'ZenMemo User'
+  const authorEmail = (config.gitAuthorEmail as string) || 'user@zenmemo.local'
+
+  if (!remoteUrl) throw new Error('Git remote URL not configured')
+  const onAuth = token ? () => ({ username: 'x-access-token', password: token }) : undefined
+
+  const gitDir = join(dir, '.git')
+  if (!existsSync(gitDir)) {
+    await git.init({ fs, dir, defaultBranch: 'main' })
+  }
+
+  const remotes = await git.listRemotes({ fs, dir })
+  const origin = remotes.find(r => r.remote === 'origin')
+  if (!origin) {
+    await git.addRemote({ fs, dir, remote: 'origin', url: remoteUrl })
+  } else if (origin.url !== remoteUrl) {
+    await git.deleteRemote({ fs, dir, remote: 'origin' })
+    await git.addRemote({ fs, dir, remote: 'origin', url: remoteUrl })
+  }
+
+  const status = await git.statusMatrix({ fs, dir })
+  for (const [filepath, , workdir, stage] of status) {
+    if (workdir === 0) {
+      await git.remove({ fs, dir, filepath })
+    } else if (workdir !== stage) {
+      await git.add({ fs, dir, filepath })
+    }
+  }
+
+  const statusAfterAdd = await git.statusMatrix({ fs, dir })
+  const hasChanges = statusAfterAdd.some(([, head, , stage]) => head !== stage)
+  if (hasChanges) {
+    await git.commit({
+      fs, dir,
+      message: `upload: ${new Date().toISOString().slice(0, 16).replace('T', ' ')}`,
+      author: { name: authorName, email: authorEmail },
+    })
+  }
+
+  await git.push({ fs, http, dir, remote: 'origin', onAuth })
+  return { success: true, timestamp: new Date().toISOString() }
+})
+
+ipcMain.handle('git:pull', async () => {
+  const dir = getVaultPath()
+  const config = getConfig()
+  const remoteUrl = config.gitRemoteUrl as string
+  const token = config.gitToken as string
+  const authorName = (config.gitAuthorName as string) || 'ZenMemo User'
+  const authorEmail = (config.gitAuthorEmail as string) || 'user@zenmemo.local'
+
+  if (!remoteUrl) throw new Error('Git remote URL not configured')
+  const onAuth = token ? () => ({ username: 'x-access-token', password: token }) : undefined
+
+  const gitDir = join(dir, '.git')
+  if (!existsSync(gitDir)) throw new Error('Git not initialized')
+
+  await git.fetch({ fs, http, dir, remote: 'origin', singleBranch: true, onAuth })
+
+  const branches = await git.listBranches({ fs, dir, remote: 'origin' })
+  if (branches.includes('main')) {
+    await git.merge({
+      fs, dir,
+      ours: 'main',
+      theirs: 'origin/main',
+      author: { name: authorName, email: authorEmail },
+    })
+  }
+
+  return { success: true, timestamp: new Date().toISOString() }
 })
 
 ipcMain.handle('git:sync', async (_event, commitMessage?: string) => {

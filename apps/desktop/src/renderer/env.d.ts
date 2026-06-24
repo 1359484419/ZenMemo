@@ -5,6 +5,7 @@ declare global {
         getPath(): Promise<string>
         setPath(p: string): Promise<string>
         selectPath(): Promise<string | null>
+        openInFinder(): Promise<boolean>
         init(): Promise<string>
       }
       file: {
@@ -14,6 +15,9 @@ declare global {
         delete(p: string): Promise<boolean>
         rename(o: string, n: string): Promise<boolean>
         createDir(p: string): Promise<boolean>
+        saveImage(base64: string, fileName: string): Promise<string>
+        readImageAsDataUrl(p: string): Promise<string | null>
+        uploadAttachment(): Promise<Array<{ name: string; path: string; isImage: boolean }>>
       }
       note: {
         parse(c: string): Promise<{ metadata: Record<string, unknown>; body: string }>
@@ -27,6 +31,8 @@ declare global {
       git: {
         init(): Promise<boolean>
         clone(u: string, d: string, t?: string): Promise<boolean>
+        push(): Promise<{ success: boolean; timestamp: string }>
+        pull(): Promise<{ success: boolean; timestamp: string }>
         sync(m?: string): Promise<{ success: boolean; timestamp: string }>
         status(): Promise<{ initialized: boolean; changes: number }>
         testConnection(u: string, t: string): Promise<{ success: boolean; error?: string }>

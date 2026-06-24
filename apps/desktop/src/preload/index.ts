@@ -6,6 +6,7 @@ const api = {
     getPath: () => ipcRenderer.invoke('vault:getPath'),
     setPath: (path: string) => ipcRenderer.invoke('vault:setPath', path),
     selectPath: () => ipcRenderer.invoke('vault:selectPath'),
+    openInFinder: () => ipcRenderer.invoke('vault:openInFinder'),
     init: () => ipcRenderer.invoke('vault:init'),
   },
 
@@ -17,6 +18,9 @@ const api = {
     delete: (path: string) => ipcRenderer.invoke('file:delete', path),
     rename: (oldPath: string, newPath: string) => ipcRenderer.invoke('file:rename', oldPath, newPath),
     createDir: (path: string) => ipcRenderer.invoke('file:createDir', path),
+    saveImage: (base64: string, fileName: string) => ipcRenderer.invoke('file:saveImage', base64, fileName),
+    readImageAsDataUrl: (path: string) => ipcRenderer.invoke('file:readImageAsDataUrl', path),
+    uploadAttachment: () => ipcRenderer.invoke('file:uploadAttachment'),
   },
 
   // Note operations
@@ -36,6 +40,8 @@ const api = {
   git: {
     init: () => ipcRenderer.invoke('git:init'),
     clone: (url: string, dir: string, token?: string) => ipcRenderer.invoke('git:clone', url, dir, token),
+    push: () => ipcRenderer.invoke('git:push'),
+    pull: () => ipcRenderer.invoke('git:pull'),
     sync: (message?: string) => ipcRenderer.invoke('git:sync', message),
     status: () => ipcRenderer.invoke('git:status'),
     testConnection: (url: string, token: string) => ipcRenderer.invoke('git:testConnection', url, token),
